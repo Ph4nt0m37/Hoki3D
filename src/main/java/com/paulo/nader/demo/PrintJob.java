@@ -9,6 +9,7 @@ public class PrintJob {
     private long printId;
     private String filePath;
     private String userId;
+    private PrintSettings printSettings;
     private long estimatedPrintTime;
     private PrintStatus status;
 
@@ -19,17 +20,19 @@ public class PrintJob {
      * @param filePath the path to the file to print
      * @param userId the identifier of the user who submitted the job
      */
-    public PrintJob(long printId, String filePath, String userId) {
+    public PrintJob(long printId, String filePath, String userId, PrintSettings printSettings) {
         this.printId = printId;
         this.filePath = filePath;
         this.userId = userId;
+        this.printSettings = printSettings;
         this.status = PrintStatus.WAITING;
     }
 
-    public PrintJob(long printId, String filePath, PrintStatus status, String userId) {
+    public PrintJob(long printId, String filePath, PrintStatus status, String userId, PrintSettings printSettings) {
         this.printId = printId;
         this.filePath = filePath;
         this.status = status;
+        this.printSettings = printSettings;
         this.userId = userId;
     }
 
@@ -125,6 +128,16 @@ public class PrintJob {
 
     public void setStatus(PrintStatus status) {
         this.status = status;
+    }
+
+    public PrintSettings getPrintSettings() {
+        return printSettings;
+    }
+    
+    @Override
+    public String toString() {
+        return "PrintJob [printId=" + printId + ", filePath=" + filePath + ", userId=" + userId + ", printSettings="
+                + printSettings + ", estimatedPrintTime=" + estimatedPrintTime + ", status=" + status + "]";
     }
 
     

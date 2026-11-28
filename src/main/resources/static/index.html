@@ -10,6 +10,26 @@
 </head>
 
 <body>
+    <div id="background-overlay">
+        <div id="settings-popup">
+            <h1>Print Settings</h1>
+            <h4 id="print-name">Print.stl</h4>
+            <div class="settings-section">
+                <h3>Infill Percentage</h3>
+                <input type="number" id="infill-percent" minlength="0" maxlength="3" min="0" max="100" placeholder="Infill Percentage" value="15">
+            </div>
+            <div class="settings-section">
+                <h3>Support Settings</h3>
+                <div class="support-selectors">
+                    <input type="checkbox" id="use-raft">
+                    <label for="use-raft"> Print Raft</label><br>
+                    <input type="checkbox" id="use-supports">
+                    <label for="use-supports"> Print with Supports</label><br>
+                </div>
+            </div>
+            <button id="confirm-print-button">Add Print</button>
+        </div>
+    </div>
     <div class="vertical-split">
         <div class="printer-div">
             <img src="images/frozen_printer.gif" id="printer-img">

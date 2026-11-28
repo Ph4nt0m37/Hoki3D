@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,7 +48,7 @@ public class PrintController {
     }
 
     @PostMapping("/api/add-print")
-    public ResponseEntity<PrintJob> addPrint(@RequestParam MultipartFile file, @CookieValue String userId) {
+    public ResponseEntity<PrintJob> addPrint(@RequestPart MultipartFile file, @RequestPart PrintSettings printSettings, @CookieValue String userId) {
         //validate that the file is an STL
         String[] splitName = file.getOriginalFilename().split("\\.");
         if (!splitName[splitName.length - 1].equalsIgnoreCase("STL")) return new ResponseEntity<>(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
@@ -60,8 +61,9 @@ public class PrintController {
             e.printStackTrace();
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        PrintJob printJob = new PrintJob((long) (Math.random() * 9999999999l), uploadedFilePath, userId);
+        PrintJob printJob = new PrintJob((long) (Math.random() * 9999999999l), uploadedFilePath, userId, printSettings);
         printJob.setEstimatedPrintTime((long)(file.getSize()*(3/5000.0)));
+        System.out.println(printJob);
         if (printQueue.add(printJob)) {
             return new ResponseEntity<>(printJob, HttpStatus.OK);
         }else {

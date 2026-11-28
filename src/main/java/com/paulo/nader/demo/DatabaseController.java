@@ -34,7 +34,13 @@ public class DatabaseController {
                 String filePath = results.getString("file_path");
                 String userId = results.getString("user_id");
                 long estPrintTime = results.getLong("est_print_time");
-                PrintJob printJob = new PrintJob(printId, filePath, userId);
+
+                int infillPercentage = results.getInt("infill");
+                boolean useRaft = results.getBoolean("raft");
+                boolean useSupports = results.getBoolean("supports");
+                PrintSettings printSettings = new PrintSettings(infillPercentage, useRaft, useSupports);
+
+                PrintJob printJob = new PrintJob(printId, filePath, userId, printSettings);
                 printJob.setEstimatedPrintTime(estPrintTime);
                 queuedPrints.enqueue(printJob);
             }
@@ -44,12 +50,15 @@ public class DatabaseController {
 
     public void savePrintJob(PrintJob printJob) throws SQLException {
         try (Connection conn = dataSource.getConnection();) {
-            String sqlQuery = "REPLACE INTO queued_prints (id, queue_order, file_path, user_id, est_print_time) VALUES (?, (SELECT IFNULL(MAX(queue_order), 0) + 1 FROM queued_prints), ?, ?, ?);";
+            String sqlQuery = "REPLACE INTO queued_prints (id, queue_order, file_path, user_id, infill, raft, supports, est_print_time) VALUES (?, (SELECT IFNULL(MAX(queue_order), 0) + 1 FROM queued_prints), ?, ?, ?, ?, ?, ?);";
             PreparedStatement statement = conn.prepareStatement(sqlQuery);
             statement.setLong(1, printJob.getPrintId());
             statement.setString(2, printJob.getFilePath());
             statement.setString(3, printJob.getUserId());
-            statement.setLong(4, printJob.getEstimatedPrintTime());
+            statement.setInt(4, printJob.getPrintSettings().getInfillPercentage());
+            statement.setBoolean(5, printJob.getPrintSettings().useRaft());
+            statement.setBoolean(6, printJob.getPrintSettings().useSupports());
+            statement.setLong(7, printJob.getEstimatedPrintTime());
 
             statement.executeUpdate();
         }
@@ -93,7 +102,7 @@ public class DatabaseController {
                 long printId = results.getLong("id");
                 String filePath = results.getString("file_path");
                 String status = results.getString("status");
-                PrintJob printJob = new PrintJob(printId, filePath, PrintStatus.valueOf(status), userId);
+                PrintJob printJob = new PrintJob(printId, filePath, PrintStatus.valueOf(status), userId, null);
                 completedPrints.add(printJob);
             }
         }
@@ -112,7 +121,7 @@ public class DatabaseController {
                 long printId = results.getLong("id");
                 String filePath = results.getString("file_path");
                 String userId = results.getString("user_id");
-                PrintJob printJob = new PrintJob(printId, filePath, PrintStatus.PRINTING, userId);
+                PrintJob printJob = new PrintJob(printId, filePath, PrintStatus.PRINTING, userId, null);
                 return printJob;
             }
         }

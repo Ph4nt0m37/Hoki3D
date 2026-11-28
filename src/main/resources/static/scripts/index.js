@@ -13,6 +13,13 @@ const startNextPrintButton = document.getElementById("start-print-button");
 const yourPrintsDiv = document.getElementById("your-prints-div");
 const yourPrintTemplate = document.getElementById("your-print-template");
 
+const settingsPopupBackground = document.getElementById("background-overlay");
+const printNameText = document.getElementById("print-name");
+const confirmPrintButton = document.getElementById("confirm-print-button");
+const infillInput = document.getElementById("infill-percent");
+const useRaftCheckbox = document.getElementById("use-raft");
+const useSupportsCheckbox = document.getElementById("use-supports");
+
 const userId = await userIdPromise;
 
 loadPrintQueues();
@@ -23,8 +30,20 @@ addPrintButton.addEventListener("click",()=>{
 });
 
 fileUploadBox.addEventListener("change",()=>{
+    printNameText.textContent = fileUploadBox.files[0].name;
+    settingsPopupBackground.style.display = "flex";
+})
+
+confirmPrintButton.addEventListener("click", ()=>{
     const formData = new FormData();
     formData.append('file', fileUploadBox.files[0]);
+    formData.append('printSettings', new Blob(
+        [JSON.stringify({
+                infillPercentage: infillInput.value,
+                useRaft: useRaftCheckbox.checked,
+                useSupports: useSupportsCheckbox.checked
+            })], { type: 'application/json' })
+    );
     console.log(fileUploadBox.files[0]);
     fetch(`/api/add-print?file=${fileUploadBox.files[0].name}`,{
         method: "POST",
@@ -34,7 +53,8 @@ fileUploadBox.addEventListener("change",()=>{
     }).then(data=>{
         loadPrintQueues();
     });
-})
+    settingsPopupBackground.style.display = "none";
+});
 
 
 function loadPrintQueues() {
