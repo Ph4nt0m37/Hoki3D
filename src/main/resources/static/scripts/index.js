@@ -13,12 +13,18 @@ const startNextPrintButton = document.getElementById("start-print-button");
 const yourPrintsDiv = document.getElementById("your-prints-div");
 const yourPrintTemplate = document.getElementById("your-print-template");
 
-const settingsPopupBackground = document.getElementById("background-overlay");
-const printNameText = document.getElementById("print-name");
+const settingsPopupBackground = document.getElementById("settings-background-overlay");
+const settingsPopup = document.getElementById("settings-popup");
+const settingsPrintNameText = settingsPopup.querySelector(".print-name");
 const confirmPrintButton = document.getElementById("confirm-print-button");
 const infillInput = document.getElementById("infill-percent");
 const useRaftCheckbox = document.getElementById("use-raft");
 const useSupportsCheckbox = document.getElementById("use-supports");
+
+const printPopupBackground = document.getElementById("print-background-overlay");
+const printInfoPrintNameText = printPopupBackground.querySelector(".print-name");
+
+let currentPrint = undefined;
 
 const userId = await userIdPromise;
 
@@ -30,8 +36,15 @@ addPrintButton.addEventListener("click",()=>{
 });
 
 fileUploadBox.addEventListener("change",()=>{
-    printNameText.textContent = fileUploadBox.files[0].name;
+    settingsPrintNameText.textContent = fileUploadBox.files[0].name;
     settingsPopupBackground.style.display = "flex";
+})
+
+document.addEventListener("keydown",e=>{
+    if (e.key==="Escape") {
+        settingsPopupBackground.style.display = "none";
+        printPopupBackground.style.display = "none";
+    }
 })
 
 confirmPrintButton.addEventListener("click", ()=>{
@@ -83,6 +96,14 @@ function loadPrintQueues() {
                 
                 clonedYourPrint.classList.remove("template");
                 yourPrintsDiv.appendChild(clonedYourPrint);
+
+                clonedYourPrint.addEventListener("click",()=>{
+                    printPopupBackground.style.display = "flex";
+                    printInfoPrintNameText.textContent = printJob['filePath'];
+                    printPopupBackground.querySelector(".infill").innerHTML = `<b>Infill Percentage: </b>${printJob['printSettings']['infillPercentage']}%`;
+                    printPopupBackground.querySelector(".raft > .svg").src=`/images/${printJob['printSettings']['useRaft'] ? "blue-check" : "blue-x"}.svg`;
+                    printPopupBackground.querySelector(".supports > .svg").src=`/images/${printJob['printSettings']['useSupports'] ? "blue-check" : "blue-x"}.svg`;
+                });
             }
         }
     });
@@ -99,6 +120,14 @@ function loadPrintQueues() {
             clonedPrintJob.classList.remove("template");
             printQueueDiv.appendChild(clonedPrintJob);
 
+            clonedPrintJob.addEventListener("click",()=>{
+                printPopupBackground.style.display = "flex";
+                printInfoPrintNameText.textContent = printJob['filePath'];
+                printPopupBackground.querySelector(".infill").innerHTML = `<b>Infill Percentage: </b>${printJob['printSettings']['infillPercentage']}%`;
+                printPopupBackground.querySelector(".raft > .svg").src=`/images/${printJob['printSettings']['useRaft'] ? "blue-check" : "blue-x"}.svg`;
+                printPopupBackground.querySelector(".supports > .svg").src=`/images/${printJob['printSettings']['useSupports'] ? "blue-check" : "blue-x"}.svg`;
+            });
+
             // Your Prints queue
             if (printJob['userId'] === userId) {
                 clonedPrintJob.style.backgroundColor = "#a9ff87";
@@ -109,6 +138,14 @@ function loadPrintQueues() {
                 clonedYourPrint.querySelector(".print-status").textContent = `Queue Position: ${queuePos}`;
                 clonedYourPrint.classList.remove("template");
                 yourPrintsDiv.appendChild(clonedYourPrint);
+
+                clonedYourPrint.addEventListener("click",()=>{
+                    printPopupBackground.style.display = "flex";
+                    printInfoPrintNameText.textContent = printJob['filePath'];
+                    printPopupBackground.querySelector(".infill").innerHTML = `<b>Infill Percentage: </b>${printJob['printSettings']['infillPercentage']}%`;
+                    printPopupBackground.querySelector(".raft > .svg").src=`/images/${printJob['printSettings']['useRaft'] ? "blue-check" : "blue-x"}.svg`;
+                    printPopupBackground.querySelector(".supports > .svg").src=`/images/${printJob['printSettings']['useSupports'] ? "blue-check" : "blue-x"}.svg`;
+                });
             }
 
             queuePos++;
@@ -130,6 +167,14 @@ startNextPrintButton.addEventListener("click",()=>{
     });
 });
 
+printingFileDiv.addEventListener("click",()=>{
+    printPopupBackground.style.display = "flex";
+    printInfoPrintNameText.textContent = currentPrint['filePath'];
+    printPopupBackground.querySelector(".infill").innerHTML = `<b>Infill Percentage: </b>${currentPrint['printSettings']['infillPercentage']}%`;
+    printPopupBackground.querySelector(".raft > .svg").src=`/images/${currentPrint['printSettings']['useRaft'] ? "blue-check" : "blue-x"}.svg`;
+    printPopupBackground.querySelector(".supports > .svg").src=`/images/${currentPrint['printSettings']['useSupports'] ? "blue-check" : "blue-x"}.svg`;
+});
+
 function loadCurrentPrint() {
     fetch(`/api/get-current-print`).then(async resp=>{
         if (resp.ok) {
@@ -149,5 +194,6 @@ function loadCurrentPrint() {
         printingFileDiv.classList.remove("template");
         printerStatusText.textContent = "Printing...";
         printerImage.src = "images/printer.gif";
+        currentPrint = printJob;
     });
 }

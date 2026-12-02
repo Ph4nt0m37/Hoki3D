@@ -10,10 +10,10 @@
 </head>
 
 <body>
-    <div id="background-overlay">
-        <div id="settings-popup">
+    <div id="settings-background-overlay" class="background-overlay">
+        <div id="settings-popup" class="popup">
             <h1>Print Settings</h1>
-            <h4 id="print-name">Print.stl</h4>
+            <h4 class="print-name">Print.stl</h4>
             <div class="settings-section">
                 <h3>Infill Percentage</h3>
                 <input type="number" id="infill-percent" minlength="0" maxlength="3" min="0" max="100" placeholder="Infill Percentage" value="15">
@@ -27,7 +27,16 @@
                     <label for="use-supports"> Print with Supports</label><br>
                 </div>
             </div>
-            <button id="confirm-print-button">Add Print</button>
+            <button id="confirm-print-button" class="popup-button">Add Print</button>
+        </div>
+    </div>
+    <div id="print-background-overlay" class="background-overlay">
+        <div id="print-info-popup" class="popup">
+            <h1>Print Info</h1>
+            <h4 class="print-name" style="margin-bottom: 10px;">Print.stl</h4>
+            <p class="print-info-text infill"><b>Infill Percentage: </b>15%</p>
+            <p class="print-info-text raft"><b>Use Raft: </b><img src="/images/blue-x.svg" class="svg" draggable="false"></p>
+            <p class="print-info-text supports"><b>Use Supports: </b><img src="/images/blue-x.svg" class="svg" draggable="false"></p>
         </div>
     </div>
     <div class="vertical-split">

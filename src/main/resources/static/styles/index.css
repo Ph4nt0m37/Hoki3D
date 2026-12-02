@@ -28,6 +28,7 @@ html, body {
     border-radius: 7px;
     margin: 5px;
     width: 15rem;
+    cursor: pointer;
 }
 
 .print-job > * {
@@ -98,7 +99,7 @@ html, body {
     scale: 0.97;
 }
 
-#background-overlay {
+.background-overlay {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.25);
@@ -110,7 +111,7 @@ html, body {
     grid-template-columns: 1fr;
 }
 
-#settings-popup {
+.popup {
     font-family: 'Noto Sans', Tahoma, Geneva, Verdana, sans-serif;
     width: 22rem;
     height: 30rem;
@@ -141,6 +142,13 @@ html, body {
 }
 
 #confirm-print-button {
+    background-color: var(--bright-green-button);
+}
+
+#confirm-print-button:hover {
+    background-color: var(--bright-green-button-hover);
+}
+.popup-button {
     padding: 10px 24px;
     margin: 3px;
     font-size: 0.925rem;
@@ -148,19 +156,40 @@ html, body {
     font-family: 'Noto Sans', Tahoma, Geneva, Verdana, sans-serif;
     border: none;
     border-radius: 5px;
-    background-color: var(--bright-green-button);
     transition: background-color 0.125s ease, transform 0.1s ease;
 }
 
-#confirm-print-button:hover {
-    background-color: var(--bright-green-button-hover);
-}
-
-#confirm-print-button:active {
+.popup-button:active {
     scale: 0.97;
 }
 
-#print-name {
+#move-print-button {
+    background-color: var(--blue-button);
+}
+
+#move-print-button:hover {
+    background-color: var(--blue-button-hover);
+}
+
+#cancel-print-button {
+    background-color: var(--red-button);
+}
+
+#cancel-print-button:hover {
+    background-color: var(--red-button-hover);
+}
+
+.print-name {
     margin: 0;
     padding: 0;
+}
+
+.svg {
+    padding: 0;
+    margin: -7px 0;
+}
+
+.print-info-text {
+    padding: 0;
+    margin: 2px;
 }

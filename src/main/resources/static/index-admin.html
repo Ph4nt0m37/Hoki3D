@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styles/root.css">
+    <link rel="stylesheet" href="styles/index.css">
+    <title>Hoki3D</title>
+</head>
+
+<body>
+    <div id="settings-background-overlay" class="background-overlay">
+        <div id="settings-popup" class="popup">
+            <h1>Print Settings</h1>
+            <h4 class="print-name">Print.stl</h4>
+            <div class="settings-section">
+                <h3>Infill Percentage</h3>
+                <input type="number" id="infill-percent" minlength="0" maxlength="3" min="0" max="100" placeholder="Infill Percentage" value="15">
+            </div>
+            <div class="settings-section">
+                <h3>Support Settings</h3>
+                <div class="support-selectors">
+                    <input type="checkbox" id="use-raft">
+                    <label for="use-raft"> Print Raft</label><br>
+                    <input type="checkbox" id="use-supports">
+                    <label for="use-supports"> Print with Supports</label><br>
+                </div>
+            </div>
+            <button id="confirm-print-button" class="popup-button">Add Print</button>
+        </div>
+    </div>
+    <div id="print-background-overlay" class="background-overlay">
+        <div id="print-info-popup" class="popup">
+            <h1>Print Info</h1>
+            <h4 class="print-name" style="margin-bottom: 10px;">Print.stl</h4>
+            <p class="print-info-text infill"><b>Infill Percentage: </b>15%</p>
+            <p class="print-info-text raft"><b>Use Raft: </b><img src="/images/blue-x.svg" class="svg" draggable="false"></p>
+            <p class="print-info-text supports"><b>Use Supports: </b><img src="/images/blue-x.svg" class="svg" draggable="false"></p>
+            <button id="move-print-button" class="popup-button">Move Print</button>
+            <button id="cancel-print-button" class="popup-button">Cancel Print</button>
+        </div>
+    </div>
+    <div class="vertical-split">
+        <div class="printer-div">
+            <img src="images/frozen_printer.gif" id="printer-img">
+            <h3 id="printing-status">Idle</h3>
+            <div class="print-job template" id="printing-file">
+                <p class="fileName" style="font-weight: 600;">File.stl</p>
+                <p class="estPrintTime" style="font-size: 0.85rem;">Time Remaining: 0 hours</p>
+            </div>
+            <button id="start-print-button">Start Next Print</button>
+            <h3 style="margin-top: 1rem;">Your Prints</h3>
+            <div id="your-prints-div">
+                <div class="print-job template" id="your-print-template">
+                    <p class="fileName" style="font-weight: 600;">File.stl</p>
+                    <p class="estPrintTime" style="font-size: 0.85rem;">Est. Time: 0 hours</p>
+                    <p class="print-status" style="font-size: 0.85rem;">Queue Position: 0</p>
+                </div>
+            </div>
+        </div>
+        <div id="print-queue-info-div">
+            <h1>Print Jobs</h1>
+            <button id="add-print-button">Upload Print</button>
+            <input type="file" id="stlUpload" name="stlUpload" accept=".stl" style="display:none;" />
+            <div id="print-queue-div">
+                <div class="print-job template" id="print-job-template">
+                    <p class="fileName" style="font-weight: 600;">File.stl</p>
+                    <p class="estPrintTime" style="font-size: 0.85rem;">Est. Time: 0 hours</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+<script type="module" src="scripts/index.js"></script>
+
+</html>
