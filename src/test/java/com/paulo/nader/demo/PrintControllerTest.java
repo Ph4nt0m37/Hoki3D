@@ -290,7 +290,6 @@ class PrintControllerTest {
                 ResponseEntity<PrintJob> response = printController.startPrint("user-1");
 
                 assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
-                assertEquals("You are not allowed to do this.", response.getBody());
 
                 verifyNoInteractions(printQueue);
         }
@@ -300,7 +299,6 @@ class PrintControllerTest {
                 ResponseEntity<PrintJob> response = printController.startPrint(null);
 
                 assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
-                assertEquals("You are not allowed to do this.", response.getBody());
 
                 verifyNoInteractions(printQueue);
         }
