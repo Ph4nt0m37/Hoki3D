@@ -113,7 +113,11 @@ public class PrintController {
     }
 
     @PostMapping("/api/start-next-print")
-    public ResponseEntity<PrintJob> startPrint() {
+    public ResponseEntity<PrintJob> startPrint(@CookieValue(required = false) String userId) {
+        if (userId == null || !userId.startsWith("ADMIN")) {
+            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
+        }
+
         try {
             PrintJob nextPrint = printQueue.startNextPrint();
             return new ResponseEntity<>(nextPrint, HttpStatus.OK);

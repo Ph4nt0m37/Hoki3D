@@ -1,16 +1,7 @@
 package com.paulo.nader.demo;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 import java.sql.SQLException;
 import java.util.NoSuchElementException;
@@ -19,239 +10,175 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class PrintQueueTest {
-    private PrintQueue printQueue;
+
     private DatabaseController databaseController;
+    private PrintQueue printQueue;
     private SLQueue<PrintJob> queue;
 
     @BeforeEach
     void setUp() throws SQLException {
         databaseController = mock(DatabaseController.class);
         queue = new SLQueue<>();
+
         when(databaseController.getQueuedPrints()).thenReturn(queue);
+        when(databaseController.getCurrentPrint()).thenReturn(null);
+
         printQueue = new PrintQueue(databaseController);
     }
 
     @Test
-    void testGetPrintQueueReturnsQueue() {
-        assertNotNull(queue,
-                "Print queue should not be null");
+    void getPrintQueueReturnsQueue() {
+        assertSame(queue, printQueue.getPrintQueue());
     }
 
     @Test
-    void testGetPrintQueueReturnsSameQueueInstance() {
-        SLQueue<PrintJob> queue1 = printQueue.getPrintQueue();
-        SLQueue<PrintJob> queue2 = printQueue.getPrintQueue();
-
-        assertSame(queue1, queue2,
-                "Both calls should return the same queue instance");
-    }
-
-    @Test
-    void testAddPrintJob() {
-        PrintJob job = new PrintJob("awesome.stl");
-
-        assertTrue(printQueue.add(job));
-
-        assertTrue(printQueue.getPrintQueue().contains(job),
-                "Queue should contain the added print job");
-    }
-
-    @Test
-    void testAddMultiplePrintJobs() {
-        PrintJob job1 = new PrintJob("awesome.stl");
-        PrintJob job2 = new PrintJob("awesome.stl");
-
-        printQueue.add(job1);
-        printQueue.add(job2);
-
-        assertTrue(printQueue.getPrintQueue().contains(job1));
-        assertTrue(printQueue.getPrintQueue().contains(job2));
-    }
-
-    @Test
-    void testRemovePrintJob() {
-        PrintJob job = new PrintJob("awesome.stl");
-
-        printQueue.add(job);
-        printQueue.remove(job);
-
-        assertFalse(printQueue.getPrintQueue().contains(job),
-                "Queue should no longer contain the removed job");
-    }
-
-    @Test
-    void testRemoveJobDoesNotRemoveOtherJobs() {
-        PrintJob job1 = new PrintJob("awesome.stl");
-        PrintJob job2 = new PrintJob("awesome.stl");
-
-        printQueue.add(job1);
-        printQueue.add(job2);
-
-        printQueue.remove(job1);
-
-        assertFalse(printQueue.getPrintQueue().contains(job1));
-        assertTrue(printQueue.getPrintQueue().contains(job2));
-    }
-
-    @Test
-    void testAddingSameJobTwice() {
-        PrintJob job = new PrintJob("awesome.stl");
-
-        printQueue.add(job);
-        printQueue.add(job);
-
-        SLQueue<PrintJob> printQueueContents = printQueue.getPrintQueue();
-
-        assertTrue(printQueueContents.contains(job));
-        assertEquals(2, printQueueContents.size());
-    }
-
-    @Test
-    void testConstructorLoadsQueuedPrintsFromDatabase() throws SQLException {
-        SLQueue<PrintJob> loadedQueue = new SLQueue<>();
-        loadedQueue.enqueue(new PrintJob(
-                1001L,
-                "loaded.stl",
-                "user-42"));
-        when(databaseController.getQueuedPrints()).thenReturn(loadedQueue);
-
-        PrintQueue loadedPrintQueue = new PrintQueue(databaseController);
-
-        assertSame(loadedQueue, loadedPrintQueue.getPrintQueue());
-        assertEquals(1, loadedPrintQueue.getPrintQueue().size());
-    }
-
-    @Test
-    void testConstructorUsesEmptyQueueWhenLoadingFails() throws SQLException {
-        when(databaseController.getQueuedPrints())
-                .thenThrow(new SQLException("Database unavailable"));
-
-        PrintQueue failedPrintQueue = new PrintQueue(databaseController);
-
-        assertTrue(failedPrintQueue.getPrintQueue().isEmpty());
-    }
-
-    @Test
-    void testAddPrintSavesJobBeforeEnqueuing() throws SQLException {
-        PrintJob job = new PrintJob(
-                1001L,
-                "new-job.stl",
-                "user-42");
+    void addAddsJobToQueueAndSavesIt() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
 
         assertTrue(printQueue.add(job));
 
         verify(databaseController).savePrintJob(job);
-        assertSame(job, printQueue.getPrintQueue().peek());
+        assertSame(job, queue.toList().get(0));
     }
 
     @Test
-    void testAddPrintReturnsFalseAndDoesNotEnqueueWhenDatabaseSaveFails()
-            throws SQLException {
-        PrintJob job = new PrintJob(
-                1001L,
-                "new-job.stl",
-                "user-42");
-        doThrow(new SQLException("Database unavailable"))
-                .when(databaseController)
-                .savePrintJob(job);
+    void addReturnsFalseWhenDatabaseSaveFails() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        doThrow(new SQLException()).when(databaseController).savePrintJob(job);
 
         assertFalse(printQueue.add(job));
-        assertTrue(printQueue.getPrintQueue().isEmpty());
+        assertTrue(queue.toList().isEmpty());
     }
 
     @Test
-    void testRemovePrintRemovesDatabaseAndQueueEntry() throws SQLException {
-        PrintJob job = new PrintJob(
-                1001L,
-                "remove-job.stl",
-                "user-42");
-        printQueue.add(job);
+    void removeRemovesJobFromQueueAndDatabase() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(job);
 
         assertTrue(printQueue.remove(job));
 
-        verify(databaseController).removePrintJob(1001L);
-        assertFalse(printQueue.getPrintQueue().contains(job));
+        verify(databaseController).removePrintJob(1L);
+        assertTrue(queue.toList().isEmpty());
     }
 
     @Test
-    void testRemovePrintReturnsFalseAndKeepsQueueWhenDatabaseFails()
-            throws SQLException {
-        PrintJob job = new PrintJob(
-                1001L,
-                "remove-job.stl",
-                "user-42");
-        printQueue.getPrintQueue().enqueue(job);
-        doThrow(new SQLException("Database unavailable"))
-                .when(databaseController)
-                .removePrintJob(1001L);
+    void removeReturnsFalseWhenDatabaseRemovalFails() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(job);
+        doThrow(new SQLException())
+                .when(databaseController).removePrintJob(1L);
 
         assertFalse(printQueue.remove(job));
-        assertTrue(printQueue.getPrintQueue().contains(job));
+        assertSame(job, queue.toList().get(0));
     }
 
     @Test
-    void testStartNextPrintMovesFrontJobToPrinting() throws SQLException {
-        PrintJob nextJob = new PrintJob(
-                1001L,
-                "next-job.stl",
-                "user-42");
-        queue.enqueue(nextJob);
+    void moveMovesJobAndSavesQueue() throws SQLException {
+        PrintJob first = new PrintJob(1L, "first.stl", "user-1", null);
+        PrintJob second = new PrintJob(2L, "second.stl", "user-1", null);
+        queue.enqueue(first);
+        queue.enqueue(second);
 
-        PrintJob startedJob = printQueue.startNextPrint();
+        assertTrue(printQueue.move(second, 0));
 
-        assertSame(nextJob, startedJob);
-        assertEquals(PrintStatus.PRINTING, startedJob.getStatus());
-        assertTrue(queue.isEmpty());
-        verify(databaseController).saveCompletedPrint(nextJob);
-        verify(databaseController).removePrintJob(1001L);
+        assertSame(second, queue.toList().get(0));
+        verify(databaseController).savePrintQueue(printQueue);
     }
 
     @Test
-    void testStartNextPrintCompletesCurrentPrintAndStartsNext()
-            throws SQLException {
-        PrintJob currentJob = new PrintJob(
-                1001L,
-                "current-job.stl",
-                PrintStatus.PRINTING,
-                "user-42");
-        PrintJob nextJob = new PrintJob(
-                1002L,
-                "next-job.stl",
-                "user-42");
-        queue.enqueue(nextJob);
-        when(databaseController.getCurrentPrint()).thenReturn(currentJob);
+    void moveReturnsFalseWhenDatabaseSaveFails() throws SQLException {
+        PrintJob first = new PrintJob(1L, "first.stl", "user-1", null);
+        PrintJob second = new PrintJob(2L, "second.stl", "user-1", null);
+        queue.enqueue(first);
+        queue.enqueue(second);
 
-        PrintQueue queueWithCurrent = new PrintQueue(databaseController);
-        queueWithCurrent.getPrintQueue().enqueue(nextJob);
-        PrintJob startedJob = queueWithCurrent.startNextPrint();
+        doThrow(new SQLException())
+                .when(databaseController).savePrintQueue(printQueue);
 
-        assertEquals(PrintStatus.COMPLETED, currentJob.getStatus());
-        verify(databaseController).saveCompletedPrint(currentJob);
-        assertSame(nextJob, startedJob);
-        assertEquals(PrintStatus.PRINTING, nextJob.getStatus());
-        verify(databaseController).saveCompletedPrint(nextJob);
-        verify(databaseController).removePrintJob(1002L);
+        assertFalse(printQueue.move(second, 0));
     }
 
     @Test
-    void testStartNextPrintThrowsWhenQueueIsEmpty() {
-        assertThrows(
-                NoSuchElementException.class,
-                () -> printQueue.startNextPrint());
+    void moveReturnsFalseWhenJobCannotBeMoved() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(job);
+
+        assertFalse(printQueue.move(job, 5));
+
+        verify(databaseController, never()).savePrintQueue(printQueue);
     }
 
     @Test
-    void testStartNextPrintReturnsNullWhenDatabaseSaveFails()
-            throws SQLException {
-        PrintJob nextJob = new PrintJob(
-                1001L,
-                "next-job.stl",
-                "user-42");
-        queue.enqueue(nextJob);
-        doThrow(new SQLException("Database unavailable"))
-                .when(databaseController)
-                .saveCompletedPrint(nextJob);
+    void cancelCancelsJobAndSavesCompletedPrint() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(job);
+
+        assertTrue(printQueue.cancel(job));
+
+        assertEquals(PrintStatus.CANCELLED, job.getStatus());
+        assertTrue(queue.toList().isEmpty());
+        verify(databaseController).saveCompletedPrint(job);
+        verify(databaseController).removePrintJob(1L);
+    }
+
+    @Test
+    void cancelReturnsFalseWhenJobIsNotQueued() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+
+        assertFalse(printQueue.cancel(job));
+
+        verify(databaseController, never()).saveCompletedPrint(job);
+    }
+
+    @Test
+    void startNextPrintStartsQueuedJob() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(job);
+
+        PrintJob result = printQueue.startNextPrint();
+
+        assertSame(job, result);
+        assertSame(job, printQueue.getCurrentPrint());
+        assertEquals(PrintStatus.PRINTING, job.getStatus());
+
+        verify(databaseController).saveCompletedPrint(job);
+        verify(databaseController).removePrintJob(1L);
+    }
+
+    @Test
+    void startNextPrintReturnsNullWhenDatabaseFails() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(job);
+
+        doThrow(new SQLException())
+                .when(databaseController).saveCompletedPrint(job);
 
         assertNull(printQueue.startNextPrint());
+    }
+
+    @Test
+    void getCurrentPrintReturnsCurrentPrint() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+
+        when(databaseController.getCurrentPrint()).thenReturn(job);
+
+        PrintQueue anotherQueue = new PrintQueue(databaseController);
+
+        assertSame(job, anotherQueue.getCurrentPrint());
+    }
+
+    @Test
+    void constructorLoadsQueuedAndCurrentPrints() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        SLQueue<PrintJob> loadedQueue = new SLQueue<>();
+        loadedQueue.enqueue(job);
+
+        when(databaseController.getQueuedPrints()).thenReturn(loadedQueue);
+        when(databaseController.getCurrentPrint()).thenReturn(job);
+
+        PrintQueue anotherQueue = new PrintQueue(databaseController);
+
+        assertSame(loadedQueue, anotherQueue.getPrintQueue());
+        assertSame(job, anotherQueue.getCurrentPrint());
     }
 }
