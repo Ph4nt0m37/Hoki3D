@@ -6,7 +6,7 @@ After you run the program, go to <http://localhost:8080> to see the thin view.
 Then, click "Upload Print" and upload an STL file. Next, specify your print settings and click "Add Print". You should then see the print job be added to the queue.
 You can click on any of the prints in the queue to see the settings for that print. 
 
-If you click "Get Admin", you will be redirected to the admin view. As as admin, if you click on any print, you can see the settings for the print along with the option to move the print in the queue or to cancel the print. If you click "Start Next Print" you can start the next print.
+If you click "Get Admin" and put in the password "HOKIE", you will be redirected to the admin view. As as admin, if you click on any print, you can see the settings for the print along with the option to move the print in the queue or to cancel the print. If you click "Start Next Print" you can start the next print.
 
 To run the tests, simply run all the tests in the tests/ directory.
 

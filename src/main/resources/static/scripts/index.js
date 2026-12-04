@@ -217,6 +217,11 @@ if (cancelPrintButton) {
 
 if (getAdminButton) {
     getAdminButton.addEventListener("click",()=>{
-        window.location.replace("/api/get-admin");
+        const password = prompt("What is the password?");
+        if (password==="HOKIE") {
+            window.location.replace("/api/get-admin");
+        }else {
+            alert("Password is incorrect.");
+        }
     })
 }
