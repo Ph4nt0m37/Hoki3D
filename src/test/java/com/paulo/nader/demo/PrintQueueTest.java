@@ -24,22 +24,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class PrintQueueTest {
-    private PrintQueue printQueue;
+
     private DatabaseController databaseController;
+    private PrintQueue printQueue;
     private SLQueue<PrintJob> queue;
 
     @BeforeEach
     void setUp() throws SQLException {
         databaseController = mock(DatabaseController.class);
         queue = new SLQueue<>();
+
         when(databaseController.getQueuedPrints()).thenReturn(queue);
+        when(databaseController.getCurrentPrint()).thenReturn(null);
+
         printQueue = new PrintQueue(databaseController);
     }
 
     @Test
-    void testGetPrintQueueReturnsQueue() {
-        assertNotNull(queue,
-                "Print queue should not be null");
+    void getPrintQueueReturnsQueue() {
+        assertSame(queue, printQueue.getPrintQueue());
     }
 
     @Test
@@ -146,7 +149,7 @@ class PrintQueueTest {
         assertTrue(printQueue.add(job));
 
         verify(databaseController).savePrintJob(job);
-        assertSame(job, printQueue.getPrintQueue().peek());
+        assertSame(job, queue.toList().get(0));
     }
 
     @Test
@@ -161,7 +164,7 @@ class PrintQueueTest {
                 .savePrintJob(job);
 
         assertFalse(printQueue.add(job));
-        assertTrue(printQueue.getPrintQueue().isEmpty());
+        assertTrue(queue.toList().isEmpty());
     }
 
     @Test
@@ -174,8 +177,8 @@ class PrintQueueTest {
 
         assertTrue(printQueue.remove(job));
 
-        verify(databaseController).removePrintJob(1001L);
-        assertFalse(printQueue.getPrintQueue().contains(job));
+        verify(databaseController).removePrintJob(1L);
+        assertTrue(queue.toList().isEmpty());
     }
 
     @Test
@@ -191,58 +194,43 @@ class PrintQueueTest {
                 .removePrintJob(1001L);
 
         assertFalse(printQueue.remove(job));
-        assertTrue(printQueue.getPrintQueue().contains(job));
+        assertSame(job, queue.toList().get(0));
     }
 
     @Test
-    void testStartNextPrintMovesFrontJobToPrinting() throws SQLException {
-        PrintJob nextJob = new PrintJob(
-                1001L,
-                "next-job.stl",
-                "user-42", null);
-        queue.enqueue(nextJob);
+    void moveMovesJobAndSavesQueue() throws SQLException {
+        PrintJob first = new PrintJob(1L, "first.stl", "user-1", null);
+        PrintJob second = new PrintJob(2L, "second.stl", "user-1", null);
+        queue.enqueue(first);
+        queue.enqueue(second);
 
-        PrintJob startedJob = printQueue.startNextPrint();
+        assertTrue(printQueue.move(second, 0));
 
-        assertSame(nextJob, startedJob);
-        assertEquals(PrintStatus.PRINTING, startedJob.getStatus());
-        assertTrue(queue.isEmpty());
-        verify(databaseController).saveCompletedPrint(nextJob);
-        verify(databaseController).removePrintJob(1001L);
+        assertSame(second, queue.toList().get(0));
+        verify(databaseController).savePrintQueue(printQueue);
     }
 
     @Test
-    void testStartNextPrintCompletesCurrentPrintAndStartsNext()
-            throws SQLException {
-        PrintJob currentJob = new PrintJob(
-                1001L,
-                "current-job.stl",
-                PrintStatus.PRINTING,
-                "user-42", null);
-        PrintJob nextJob = new PrintJob(
-                1002L,
-                "next-job.stl",
-                "user-42", null);
-        queue.enqueue(nextJob);
-        when(databaseController.getCurrentPrint()).thenReturn(currentJob);
+    void moveReturnsFalseWhenDatabaseSaveFails() throws SQLException {
+        PrintJob first = new PrintJob(1L, "first.stl", "user-1", null);
+        PrintJob second = new PrintJob(2L, "second.stl", "user-1", null);
+        queue.enqueue(first);
+        queue.enqueue(second);
 
-        PrintQueue queueWithCurrent = new PrintQueue(databaseController);
-        queueWithCurrent.getPrintQueue().enqueue(nextJob);
-        PrintJob startedJob = queueWithCurrent.startNextPrint();
+        doThrow(new SQLException())
+                .when(databaseController).savePrintQueue(printQueue);
 
-        assertEquals(PrintStatus.COMPLETED, currentJob.getStatus());
-        verify(databaseController).saveCompletedPrint(currentJob);
-        assertSame(nextJob, startedJob);
-        assertEquals(PrintStatus.PRINTING, nextJob.getStatus());
-        verify(databaseController).saveCompletedPrint(nextJob);
-        verify(databaseController).removePrintJob(1002L);
+        assertFalse(printQueue.move(second, 0));
     }
 
     @Test
-    void testStartNextPrintThrowsWhenQueueIsEmpty() {
-        assertThrows(
-                NoSuchElementException.class,
-                () -> printQueue.startNextPrint());
+    void moveReturnsFalseWhenJobCannotBeMoved() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(job);
+
+        assertFalse(printQueue.move(job, 5));
+
+        verify(databaseController, never()).savePrintQueue(printQueue);
     }
 
     @Test
@@ -445,5 +433,31 @@ class PrintQueueTest {
         assertFalse(printQueue.cancel(job));
 
         verify(databaseController).saveCompletedPrint(job);
+    }
+
+    @Test
+    void getCurrentPrintReturnsCurrentPrint() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+
+        when(databaseController.getCurrentPrint()).thenReturn(job);
+
+        PrintQueue anotherQueue = new PrintQueue(databaseController);
+
+        assertSame(job, anotherQueue.getCurrentPrint());
+    }
+
+    @Test
+    void constructorLoadsQueuedAndCurrentPrints() throws SQLException {
+        PrintJob job = new PrintJob(1L, "model.stl", "user-1", null);
+        SLQueue<PrintJob> loadedQueue = new SLQueue<>();
+        loadedQueue.enqueue(job);
+
+        when(databaseController.getQueuedPrints()).thenReturn(loadedQueue);
+        when(databaseController.getCurrentPrint()).thenReturn(job);
+
+        PrintQueue anotherQueue = new PrintQueue(databaseController);
+
+        assertSame(loadedQueue, anotherQueue.getPrintQueue());
+        assertSame(job, anotherQueue.getCurrentPrint());
     }
 }
