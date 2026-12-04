@@ -3,9 +3,11 @@ package com.paulo.nader.demo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
@@ -55,13 +57,12 @@ class PrintControllerTest {
 
     @Test
     void getPrintQueueReturnsAllQueuedJobs() {
-        PrintJob first = new PrintJob(1L, "first.stl", "user-1");
-        PrintJob second = new PrintJob(2L, "second.stl", "user-1");
+        PrintJob first = new PrintJob(1L, "first.stl", "user-1", null);
+        PrintJob second = new PrintJob(2L, "second.stl", "user-1", null);
         queue.enqueue(first);
         queue.enqueue(second);
 
-        ResponseEntity<List<PrintJob>> response =
-                printController.getPrintQueue();
+        ResponseEntity<List<PrintJob>> response = printController.getPrintQueue();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(2, response.getBody().size());
@@ -71,11 +72,10 @@ class PrintControllerTest {
 
     @Test
     void getNextPrintReturnsNextJob() {
-        PrintJob next = new PrintJob(1L, "next.stl", "user-1");
+        PrintJob next = new PrintJob(1L, "next.stl", "user-1", null);
         queue.enqueue(next);
 
-        ResponseEntity<PrintJob> response =
-                printController.getNextPrint();
+        ResponseEntity<PrintJob> response = printController.getNextPrint();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertSame(next, response.getBody());
@@ -83,15 +83,14 @@ class PrintControllerTest {
 
     @Test
     void getNextPrintReturnsInternalServerErrorForEmptyQueue() {
-        ResponseEntity<PrintJob> response =
-                printController.getNextPrint();
+        ResponseEntity<PrintJob> response = printController.getNextPrint();
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertNull(response.getBody());
     }
 
     @Test
-    void addPrintCopiesFileAndAddsJobToQueue() throws IOException {
+    void addPrintCopiesFileClampsInfillAndAddsJobToQueue() throws IOException {
         MultipartFile file = mock(MultipartFile.class);
         when(file.getOriginalFilename())
                 .thenReturn("PrintControllerTest_model.stl");
@@ -99,34 +98,59 @@ class PrintControllerTest {
                 .thenReturn(new ByteArrayInputStream(new byte[10000]));
         when(file.getSize()).thenReturn(10000L);
         when(printQueue.add(any(PrintJob.class))).thenReturn(true);
+        PrintSettings settings = new PrintSettings(150, true, false);
 
         ResponseEntity<PrintJob> response =
-                printController.addPrint(file, "user-42");
+                printController.addPrint(file, settings, "user-42");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("PrintControllerTest_model.stl",
                 response.getBody().getFilePath());
         assertEquals("user-42", response.getBody().getUserId());
         assertEquals(5L, response.getBody().getEstimatedPrintTime());
-        assertEquals(true, Files.exists(testUploadPath(
+        assertEquals(100, response.getBody().getPrintSettings()
+                .getInfillPercentage());
+        assertTrue(Files.exists(testUploadPath(
                 "PrintControllerTest_model.stl")));
 
         ArgumentCaptor<PrintJob> jobCaptor =
                 ArgumentCaptor.forClass(PrintJob.class);
         verify(printQueue).add(jobCaptor.capture());
-        assertEquals(response.getBody(), jobCaptor.getValue());
+        assertSame(response.getBody(), jobCaptor.getValue());
     }
 
     @Test
-    void addPrintRejectsNonStlFile() {
+    void addPrintClampsNegativeInfillToZero() throws IOException {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getOriginalFilename())
+                .thenReturn("PrintControllerTest_model.stl");
+        when(file.getInputStream())
+                .thenReturn(new ByteArrayInputStream(new byte[1]));
+        when(file.getSize()).thenReturn(1L);
+        when(printQueue.add(any(PrintJob.class))).thenReturn(true);
+        PrintSettings settings = new PrintSettings(-10, false, true);
+
+        ResponseEntity<PrintJob> response =
+                printController.addPrint(file, settings, "user-42");
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(0, response.getBody().getPrintSettings()
+                .getInfillPercentage());
+    }
+
+    @Test
+    void addPrintRejectsNonStlFile() throws IOException {
         MultipartFile file = mock(MultipartFile.class);
         when(file.getOriginalFilename()).thenReturn("model.obj");
 
         ResponseEntity<PrintJob> response =
-                printController.addPrint(file, "user-42");
+                printController.addPrint(file,
+                        new PrintSettings(20, true, false),
+                        "user-42");
 
         assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, response.getStatusCode());
         assertNull(response.getBody());
+        verifyNoInteractions(printQueue);
     }
 
     @Test
@@ -139,10 +163,13 @@ class PrintControllerTest {
                 .thenThrow(new IOException("Copy failed"));
 
         ResponseEntity<PrintJob> response =
-                printController.addPrint(file, "user-42");
+                printController.addPrint(file,
+                        new PrintSettings(20, true, false),
+                        "user-42");
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertNull(response.getBody());
+        verifyNoInteractions(printQueue);
     }
 
     @Test
@@ -157,74 +184,86 @@ class PrintControllerTest {
         when(printQueue.add(any(PrintJob.class))).thenReturn(false);
 
         ResponseEntity<PrintJob> response =
-                printController.addPrint(file, "user-42");
+                printController.addPrint(file,
+                        new PrintSettings(20, true, false),
+                        "user-42");
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertNull(response.getBody());
     }
 
     @Test
-    void removePrintRejectsNullId() {
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                printController.removePrint(null).getStatusCode());
-    }
-
-    @Test
-    void removePrintRejectsBlankId() {
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                printController.removePrint("  ").getStatusCode());
-    }
-
-    @Test
-    void removePrintRejectsNonNumericId() {
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                printController.removePrint("not-a-number").getStatusCode());
-    }
-
-    @Test
-    void removePrintReturnsNotFoundWhenJobIsNotQueued() {
-        queue.enqueue(new PrintJob(1L, "other.stl", "user-1"));
-
-        assertEquals(
-                HttpStatus.NOT_FOUND,
-                printController.removePrint("999").getStatusCode());
-    }
-
-    @Test
-    void removePrintReturnsRemovedJobWhenQueueAcceptsRemoval() {
-        PrintJob printJob = new PrintJob(1L, "model.stl", "user-1");
+    void cancelPrintReturnsCancelledJobWhenQueueAcceptsCancellation() {
+        PrintJob printJob = new PrintJob(1L, "model.stl", "user-1", null);
         queue.enqueue(printJob);
-        when(printQueue.remove(printJob)).thenReturn(true);
+        when(printQueue.cancel(printJob)).thenReturn(true);
 
-        ResponseEntity<?> response =
-                printController.removePrint("1");
+        ResponseEntity<?> response = printController.cancelPrint(1L);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertSame(printJob, response.getBody());
-        verify(printQueue).remove(printJob);
+        verify(printQueue).cancel(printJob);
     }
 
     @Test
-    void removePrintReturnsInternalServerErrorWhenQueueRejectsRemoval() {
-        PrintJob printJob = new PrintJob(1L, "model.stl", "user-1");
+    void cancelPrintReturnsInternalServerErrorWhenQueueRejectsCancellation() {
+        PrintJob printJob = new PrintJob(1L, "model.stl", "user-1", null);
         queue.enqueue(printJob);
-        when(printQueue.remove(printJob)).thenReturn(false);
+        when(printQueue.cancel(printJob)).thenReturn(false);
 
-        assertEquals(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                printController.removePrint("1").getStatusCode());
+        ResponseEntity<?> response = printController.cancelPrint(1L);
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
 
     @Test
-    void startPrintReturnsNextJob() throws SQLException {
-        PrintJob next = new PrintJob(1L, "next.stl", "user-1");
+    void cancelPrintReturnsNotFoundWhenJobIsNotQueued() {
+        queue.enqueue(new PrintJob(1L, "other.stl", "user-1", null));
+
+        ResponseEntity<?> response = printController.cancelPrint(999L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void movePrintMovesQueuedJob() {
+        PrintJob printJob = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(printJob);
+        when(printQueue.move(printJob, 0)).thenReturn(true);
+
+        ResponseEntity<?> response = printController.movePrint(1L, 0);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertSame(printJob, response.getBody());
+        verify(printQueue).move(printJob, 0);
+    }
+
+    @Test
+    void movePrintReturnsBadRequestWhenMoveIsRejected() {
+        PrintJob printJob = new PrintJob(1L, "model.stl", "user-1", null);
+        queue.enqueue(printJob);
+        when(printQueue.move(printJob, 5)).thenReturn(false);
+
+        ResponseEntity<?> response = printController.movePrint(1L, 5);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    }
+
+    @Test
+    void movePrintReturnsNotFoundWhenJobIsNotQueued() {
+        queue.enqueue(new PrintJob(1L, "other.stl", "user-1", null));
+
+        ResponseEntity<?> response = printController.movePrint(999L, 0);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void startPrintReturnsNextJob() {
+        PrintJob next = new PrintJob(1L, "next.stl", "user-1", null);
         when(printQueue.startNextPrint()).thenReturn(next);
 
-        ResponseEntity<PrintJob> response =
-                printController.startPrint();
+        ResponseEntity<PrintJob> response = printController.startPrint();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertSame(next, response.getBody());
@@ -235,8 +274,7 @@ class PrintControllerTest {
         when(printQueue.startNextPrint())
                 .thenThrow(new NoSuchElementException());
 
-        ResponseEntity<PrintJob> response =
-                printController.startPrint();
+        ResponseEntity<PrintJob> response = printController.startPrint();
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNull(response.getBody());
@@ -258,12 +296,14 @@ class PrintControllerTest {
                         1L,
                         "first.stl",
                         PrintStatus.COMPLETED,
-                        "user-42"),
+                        "user-42",
+                        null),
                 new PrintJob(
                         2L,
                         "second.stl",
                         PrintStatus.CANCELLED,
-                        "user-42"));
+                        "user-42",
+                        null));
         when(databaseController.getCompletedPrints("user-42"))
                 .thenReturn(completed);
 
@@ -296,7 +336,8 @@ class PrintControllerTest {
                 1L,
                 "PrintControllerTest_printing.stl",
                 PrintStatus.PRINTING,
-                "user-42");
+                "user-42",
+                null);
         when(databaseController.getCurrentPrint()).thenReturn(current);
 
         ResponseEntity<PrintJob> response =
