@@ -221,4 +221,135 @@ public class SLQueueTest {
 
         assertEquals(-1, queue.getPosition("C"));
     }
+
+    @Test
+    public void testDequeueOnlyElementRestoresEmptyState() {
+        queue.enqueue("A");
+
+        assertEquals("A", queue.dequeue());
+
+        assertTrue(queue.isEmpty());
+        assertEquals(0, queue.size());
+        assertThrows(NoSuchElementException.class, queue::peek);
+    }
+
+    @Test
+    public void testClearThenReuseQueue() {
+        queue.enqueue("A");
+        queue.enqueue("B");
+        queue.clear();
+        queue.enqueue("C");
+
+        assertEquals(1, queue.size());
+        assertEquals("C", queue.peek());
+        assertEquals(Arrays.asList("C"), queue.toList());
+    }
+
+    @Test
+    public void testContainsNull() {
+        queue.enqueue("A");
+
+        assertFalse(queue.contains(null));
+    }
+
+    @Test
+    public void testContainsEmptyQueue() {
+        assertFalse(queue.contains("A"));
+    }
+
+    @Test
+    public void testRemoveNull() {
+        queue.enqueue("A");
+
+        assertFalse(queue.remove((String) null));
+        assertEquals(Arrays.asList("A"), queue.toList());
+    }
+
+    @Test
+    public void testRemoveNullFromEmptyQueue() {
+        assertFalse(queue.remove((String) null));
+    }
+
+    @Test
+    public void testRemoveMiddleOccurrenceOnly() {
+        queue.enqueue("A");
+        queue.enqueue("B");
+        queue.enqueue("B");
+        queue.enqueue("C");
+
+        assertTrue(queue.remove("B"));
+
+        assertEquals(Arrays.asList("A", "B", "C"), queue.toList());
+        assertEquals(3, queue.size());
+    }
+
+    @Test
+    public void testRemoveLastElementInQueue() {
+        queue.enqueue("A");
+        queue.enqueue("B");
+
+        assertTrue(queue.remove("B"));
+        assertEquals(Arrays.asList("A"), queue.toList());
+
+        assertEquals("A", queue.dequeue());
+        assertTrue(queue.isEmpty());
+    }
+
+    @Test
+    public void testRemoveLastPositionInQueue() {
+        queue.enqueue("A");
+        queue.enqueue("B");
+
+        assertTrue(queue.remove(1));
+        assertEquals(Arrays.asList("A"), queue.toList());
+
+        assertEquals("A", queue.dequeue());
+        assertTrue(queue.isEmpty());
+    }
+
+    @Test
+    public void testRemoveOnlyElementByPosition() {
+        queue.enqueue("A");
+
+        assertTrue(queue.remove(0));
+
+        assertTrue(queue.isEmpty());
+        assertEquals(0, queue.size());
+    }
+
+    @Test
+    public void testRemoveOnlyElementByValue() {
+        queue.enqueue("A");
+
+        assertTrue(queue.remove("A"));
+
+        assertTrue(queue.isEmpty());
+        assertEquals(0, queue.size());
+    }
+
+    @Test
+    public void testGetPositionReturnsFirstDuplicate() {
+        queue.enqueue("A");
+        queue.enqueue("B");
+        queue.enqueue("B");
+
+        assertEquals(1, queue.getPosition("B"));
+    }
+
+    @Test
+    public void testGetPositionEmptyQueue() {
+        assertEquals(-1, queue.getPosition("A"));
+    }
+
+    @Test
+    public void testToListReturnsIndependentCopy() {
+        queue.enqueue("A");
+        queue.enqueue("B");
+        java.util.List<String> copy = queue.toList();
+
+        copy.clear();
+
+        assertEquals(Arrays.asList("A", "B"), queue.toList());
+    }
+
 }
