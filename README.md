@@ -33,21 +33,35 @@ We still want to be able to add the admin view, but if we run out of time we may
 In our 3 minute demo, we begin by showing the UI as a regular user. We will upload 2 files and show them appearing in the queue. Then, we will switch to the admin view and start the first print. We will then switch back to the regular user view to show that our print is now printing and we can see its progress. Finally, we will switch back to the admin view to show us cancelling a print.
 
 ### Who does what?
-Paulo: Add print settings feature. Also work on adding admin view
-Larry: 
-Phani: Add the required test cases for the print settings and the admin view
-Aniket: Work on admin view
+Paulo: Will implement database and print queue/controller functionality, print settings and statuses, user roles, application startup, and home-page routing. Will also work on the admin view.
+Larry: Will write the tests for the User class.
+Phani: Will implement PrintJob and SLQueue, and write tests for the database, print controller, print job, print queue, print settings, and SLQueue.
+Aniket: Will work on the admin view and write LinkMappingsTest.
 
 # Attribution
 
-| Class                   | Person       | Conribution                               |
-|-------------------------|--------------|-------------------------------------------|
-| DatabaseController.java | Paulo        | Wrote code                                |
-| PrintController.java    | Aniket | Implemented methods |
-| PrintQueue.java         | Paulo        | Wrote new methods for starting print      |
-| DatabaseControllerTest.java | Phani    | Added the test methods for the DatabaseController class|
-| PrintControllerTest.java    | Phani    | Added the test methods for the PrintController class   |
-| PrintQueueTest.java     | Phani        | Wrote the test class for the PrintQueueTest class      |
+| Class                   | Person       | Contribution                                  |
+|-------------------------|--------------|-----------------------------------------------|
+| DatabaseController.java | Paulo        | Implemented database access for print jobs    |
+| DatabaseControllerTest.java | Phani    | Tested database operations                    |
+| DemoApplicationTests.java | Paulo      | Tested application startup                    |
+| Hoki3D.java             | Paulo        | Added the application entry point              |
+| LinkMappings.java       | Paulo        | Added home-page routing and user cookies       |
+| LinkMappingsTest.java   | Aniket       | Tested page routing and cookie behavior        |
+| PrintController.java    | Paulo        | Implemented print upload and queue APIs        |
+| PrintControllerTest.java | Phani       | Tested print controller endpoints              |
+| PrintJob.java           | Phani        | Implemented the print job model                |
+| PrintJobTest.java       | Phani        | Tested print job fields and validation         |
+| PrintQueue.java         | Paulo        | Implemented queue and print lifecycle actions  |
+| PrintQueueTest.java     | Phani        | Tested queue and print operations              |
+| PrintSettings.java      | Paulo        | Implemented print settings                     |
+| PrintSettingsTest.java  | Phani        | Tested print settings behavior                 |
+| PrintStatus.java        | Paulo        | Defined print lifecycle statuses               |
+| SLQueue.java            | Phani        | Implemented a singly linked queue              |
+| SLQueueTest.java        | Phani        | Tested queue operations                        |
+| User.java               | Paulo        | Implemented the user model                     |
+| UserRole.java           | Paulo        | Defined user roles                             |
+| UserTest.java           | Larry        | Tested user model behavior                     |
 
 # Gen AI Note
 
