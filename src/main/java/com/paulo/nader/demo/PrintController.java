@@ -61,7 +61,12 @@ public class PrintController {
             e.printStackTrace();
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
+
+        // validate infill
+        printSettings.setInfillPercentage(Math.min(Math.max(0, printSettings.getInfillPercentage()),100));
+
         PrintJob printJob = new PrintJob((long) (Math.random() * 9999999999l), uploadedFilePath, userId, printSettings);
+        
         printJob.setEstimatedPrintTime((long)(file.getSize()*(3/5000.0)));
         System.out.println(printJob);
         if (printQueue.add(printJob)) {
@@ -71,25 +76,28 @@ public class PrintController {
         }
     }
 
-    @PostMapping("/api/remove-print")
-    public ResponseEntity<?> removePrint(String printId) {
-        if (printId == null || printId.isBlank()) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
-        final long id;
-        try {
-            id = Long.parseLong(printId);
-        } catch (NumberFormatException e) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-
+    @PostMapping("/api/cancel-print")
+    public ResponseEntity<?> cancelPrint(@RequestParam long printId) {
         for (PrintJob printJob : printQueue.getPrintQueue().toList()) {
-            if (printJob.getPrintId() == id) {
-                if (printQueue.remove(printJob)) {
+            if (printJob.getPrintId() == printId) {
+                if (printQueue.cancel(printJob)) {
                     return new ResponseEntity<>(printJob, HttpStatus.OK);
                 }
                 return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+            }
+        }
+
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+    }
+
+    @PostMapping("/api/move-print")
+    public ResponseEntity<?> movePrint(@RequestParam long printId, @RequestParam int position) {
+        for (PrintJob printJob : printQueue.getPrintQueue().toList()) {
+            if (printJob.getPrintId() == printId) {
+                if (printQueue.move(printJob, position)) {
+                    return new ResponseEntity<>(printJob, HttpStatus.OK);
+                }
+                return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
             }
         }
 

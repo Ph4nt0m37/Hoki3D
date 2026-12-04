@@ -85,6 +85,28 @@ public class SLQueue<T> {
         return removed;
     }
 
+    public boolean move(T obj, int position) {
+        //removing the current instance of the node
+        if (position < 0 || position > size-1 || !remove(obj)) {
+            return false;
+        }
+
+        Node moveNode = new Node(obj);
+        if (position == 0) {
+            moveNode.next = front;
+            front = moveNode;
+            return true;
+        }
+
+        Node currNode = front;
+        for (int i=0;i<position-1;i++) {
+            currNode = currNode.next;
+        }
+        moveNode.next = currNode.next;
+        currNode.next = moveNode;
+        return true;
+    }
+
     // Returns the front element without removing it
     /**
      * Returns the element at the front of the queue without removing it.

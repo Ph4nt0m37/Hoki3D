@@ -21,6 +21,9 @@ public class LinkMappings {
         if (userCookies!=null) {
             for (Cookie cookie:userCookies) {
                 if (cookie.getName().equals("userId")) {
+                    if (cookie.getValue().startsWith("ADMIN")) {
+                        return "index-admin.html";
+                    }
                     return "index.html";
                 }
             }

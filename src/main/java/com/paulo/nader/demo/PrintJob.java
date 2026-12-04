@@ -133,12 +133,35 @@ public class PrintJob {
     public PrintSettings getPrintSettings() {
         return printSettings;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj)
+            return true;
+        if (obj == null)
+            return false;
+        if (getClass() != obj.getClass())
+            return false;
+        PrintJob other = (PrintJob) obj;
+        if (printId != other.printId)
+            return false;
+        if (filePath == null) {
+            if (other.filePath != null)
+                return false;
+        } else if (!filePath.equals(other.filePath))
+            return false;
+        if (userId == null) {
+            if (other.userId != null)
+                return false;
+        } else if (!userId.equals(other.userId))
+            return false;
+        return true;
+    }
     
     @Override
     public String toString() {
         return "PrintJob [printId=" + printId + ", filePath=" + filePath + ", userId=" + userId + ", printSettings="
                 + printSettings + ", estimatedPrintTime=" + estimatedPrintTime + ", status=" + status + "]";
     }
-
     
 }

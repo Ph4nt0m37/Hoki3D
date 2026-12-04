@@ -74,6 +74,27 @@ public class DatabaseController {
         }
     }
 
+    public void savePrintQueue(PrintQueue queue) throws SQLException {
+        try (Connection conn = dataSource.getConnection();) {
+            List<PrintJob> printQueue = queue.getPrintQueue().toList();
+            for (int i=0;i<printQueue.size();i++) {
+                PrintJob printJob = printQueue.get(i);
+                String sqlQuery = "REPLACE INTO queued_prints (id, queue_order, file_path, user_id, infill, raft, supports, est_print_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+                PreparedStatement statement = conn.prepareStatement(sqlQuery);
+                statement.setLong(1, printJob.getPrintId());
+                statement.setInt(2, i);
+                statement.setString(3, printJob.getFilePath());
+                statement.setString(4, printJob.getUserId());
+                statement.setInt(5, printJob.getPrintSettings().getInfillPercentage());
+                statement.setBoolean(6, printJob.getPrintSettings().useRaft());
+                statement.setBoolean(7, printJob.getPrintSettings().useSupports());
+                statement.setLong(8, printJob.getEstimatedPrintTime());
+
+                statement.executeUpdate();   
+            }
+        }
+    }
+
     public void saveCompletedPrint(PrintJob printJob) throws SQLException {
         try (Connection conn = dataSource.getConnection();) {
             String sqlQuery = "REPLACE INTO completed_prints (id, file_path, status, user_id) VALUES (?, ?, ?, ?);";

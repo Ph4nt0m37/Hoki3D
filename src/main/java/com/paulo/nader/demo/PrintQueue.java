@@ -76,6 +76,36 @@ public class PrintQueue {
         }
     }
 
+    public boolean move(PrintJob job, int position) {
+        boolean moveSuccess = queue.move(job, position);
+        if (moveSuccess) {
+            try {
+                databaseController.savePrintQueue(this);
+            } catch (SQLException e) {
+                // TODO Auto-generated catch block
+                e.printStackTrace();
+                return false;
+            }
+        }
+        return moveSuccess;
+    }
+
+    public boolean cancel(PrintJob job) {
+        boolean cancelSuccess = queue.remove(job);
+        if (cancelSuccess) {
+            try {
+                job.setStatus(PrintStatus.CANCELLED);
+                remove(job);
+                databaseController.saveCompletedPrint(job);
+            } catch (SQLException e) {
+                // TODO Auto-generated catch block
+                e.printStackTrace();
+                return false;
+            }
+        }
+        return cancelSuccess;
+    }
+
     public PrintJob startNextPrint() throws NoSuchElementException {
         try {
             // save the current print as completed, then get next current print
@@ -95,5 +125,9 @@ public class PrintQueue {
             e.printStackTrace();
             return null;
         }
+    }
+
+    public PrintJob getCurrentPrint() {
+        return currentPrint;
     }
 }
