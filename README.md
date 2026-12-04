@@ -19,7 +19,7 @@ To run the tests, simply run all the tests in the tests/ directory.
 | DemoApplicationTests.java | Paulo      | Tested application startup                    |
 | Hoki3D.java             | Paulo        | Added the application entry point              |
 | LinkMappings.java       | Paulo        | Added home-page routing and user cookies       |
-| LinkMappingsTest.java   | Phani        | Tested page routing and cookie behavior        |
+| LinkMappingsTest.java   | Aniket        | Tested page routing and cookie behavior        |
 | PrintController.java    | Paulo        | Implemented print upload and queue APIs        |
 | PrintControllerTest.java | Phani       | Tested print controller endpoints              |
 | PrintJob.java           | Phani        | Implemented the print job model                |
@@ -30,7 +30,7 @@ To run the tests, simply run all the tests in the tests/ directory.
 | PrintSettingsTest.java  | Phani        | Tested print settings behavior                 |
 | PrintStatus.java        | Paulo        | Defined print lifecycle statuses               |
 | SLQueue.java            | Phani        | Implemented a singly linked queue              |
-| SLQueueTest.java        | Phani        | Tested queue operations                        |
+| SLQueueTest.java        | Aniket        | Tested queue operations                        |
 | User.java               | Paulo        | Implemented the user model                     |
 | UserRole.java           | Paulo        | Defined user roles                             |
 | UserTest.java           | Phani        | Tested user model behavior                     |
