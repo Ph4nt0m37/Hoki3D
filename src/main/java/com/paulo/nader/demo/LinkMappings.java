@@ -32,6 +32,7 @@ public class LinkMappings {
         Cookie userCookie = new Cookie("userId",UUID.randomUUID().toString());
         userCookie.setSecure(true);
         userCookie.setHttpOnly(true);
+        userCookie.setPath("/");
         response.addCookie(userCookie);
 
         return "index.html";

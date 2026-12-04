@@ -28,6 +28,8 @@ const printInfoPrintNameText = printPopupBackground.querySelector(".print-name")
 const movePrintButton = document.getElementById("move-print-button");
 const cancelPrintButton = document.getElementById("cancel-print-button");
 
+const getAdminButton = document.getElementById("get-admin-button");
+
 let currentPrint = undefined;
 
 const userId = await userIdPromise;
@@ -211,4 +213,10 @@ if (cancelPrintButton) {
         settingsPopupBackground.style.display = "none";
         printPopupBackground.style.display = "none";
     });
+}
+
+if (getAdminButton) {
+    getAdminButton.addEventListener("click",()=>{
+        window.location.replace("/api/get-admin");
+    })
 }
