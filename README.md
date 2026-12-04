@@ -34,6 +34,7 @@ To run the tests, simply run all the tests in the tests/ directory.
 | User.java               | Paulo        | Implemented the user model                     |
 | UserRole.java           | Paulo        | Defined user roles                             |
 | UserTest.java           | Phani        | Tested user model behavior                     |
+| Slideshow Presentation  | Phani, Larry, and Aniket | Created and wrote slides for presentation |
 
 # Gen AI Note
 
