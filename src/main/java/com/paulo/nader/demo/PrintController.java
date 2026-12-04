@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -22,8 +23,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.view.RedirectView;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
 public class PrintController {
@@ -159,5 +163,15 @@ public class PrintController {
             e.printStackTrace();
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    @GetMapping("/api/get-admin")
+    public RedirectView setAdminCookie(HttpServletResponse response, @CookieValue(required = false) String userId) {
+        Cookie userCookie = new Cookie("userId","ADMIN_"+(userId==null ? UUID.randomUUID().toString() : userId));
+        userCookie.setSecure(true);
+        userCookie.setHttpOnly(true);
+        userCookie.setPath("/");
+        response.addCookie(userCookie);
+        return new RedirectView("/");
     }
 }
