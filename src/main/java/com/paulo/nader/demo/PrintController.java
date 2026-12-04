@@ -77,7 +77,11 @@ public class PrintController {
     }
 
     @PostMapping("/api/cancel-print")
-    public ResponseEntity<?> cancelPrint(@RequestParam long printId) {
+    public ResponseEntity<?> cancelPrint(@RequestParam long printId, @CookieValue(required = false) String userId) {
+        if (userId == null || !userId.startsWith("ADMIN")) {
+            return new ResponseEntity<>("You are not allowed to do this.",HttpStatus.FORBIDDEN);
+        }
+
         for (PrintJob printJob : printQueue.getPrintQueue().toList()) {
             if (printJob.getPrintId() == printId) {
                 if (printQueue.cancel(printJob)) {
@@ -91,7 +95,11 @@ public class PrintController {
     }
 
     @PostMapping("/api/move-print")
-    public ResponseEntity<?> movePrint(@RequestParam long printId, @RequestParam int position) {
+    public ResponseEntity<?> movePrint(@RequestParam long printId, @RequestParam int position, @CookieValue(required = false) String userId) {
+        if (userId == null || !userId.startsWith("ADMIN")) {
+            return new ResponseEntity<>("You are not allowed to do this.",HttpStatus.FORBIDDEN);
+        }
+
         for (PrintJob printJob : printQueue.getPrintQueue().toList()) {
             if (printJob.getPrintId() == printId) {
                 if (printQueue.move(printJob, position)) {
@@ -105,7 +113,11 @@ public class PrintController {
     }
 
     @PostMapping("/api/start-next-print")
-    public ResponseEntity<PrintJob> startPrint() {
+    public ResponseEntity<PrintJob> startPrint(@CookieValue(required = false) String userId) {
+        if (userId == null || !userId.startsWith("ADMIN")) {
+            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
+        }
+
         try {
             PrintJob nextPrint = printQueue.startNextPrint();
             return new ResponseEntity<>(nextPrint, HttpStatus.OK);

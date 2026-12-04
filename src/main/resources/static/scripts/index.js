@@ -156,20 +156,22 @@ export function loadPrintQueues() {
         }
 
         const isQueueEmpty = (data.length===0)
-        startNextPrintButton.disabled = isQueueEmpty;
+        if (startNextPrintButton) startNextPrintButton.disabled = isQueueEmpty;
     });
 }
 
-startNextPrintButton.addEventListener("click",()=>{
-    fetch(`/api/start-next-print`,{
-        method: "POST",
-    }).then(resp=>{
-        if (resp.ok) {
-            loadPrintQueues();
-            loadCurrentPrint();
-        }
+if (startNextPrintButton) {
+    startNextPrintButton.addEventListener("click",()=>{
+        fetch(`/api/start-next-print`,{
+            method: "POST",
+        }).then(resp=>{
+            if (resp.ok) {
+                loadPrintQueues();
+                loadCurrentPrint();
+            }
+        });
     });
-});
+}
 
 export function loadCurrentPrint() {
     fetch(`/api/get-current-print`).then(async resp=>{
